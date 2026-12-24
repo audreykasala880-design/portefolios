@@ -5,21 +5,40 @@ document.addEventListener("DOMContentLoaded", () => {
     yearEl.textContent = new Date().getFullYear();
   }
 
-  // 2. Sélecteur de palette (Nuit électrique, Crème et cobalt, Forêt néon)
+  // 2. Barre de progression de lecture
+  const scrollProgress = document.getElementById("scrollProgress");
+  if (scrollProgress) {
+    window.addEventListener(
+      "scroll",
+      () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - doc.clientHeight;
+        const pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
+        scrollProgress.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      },
+      { passive: true }
+    );
+  }
+
+  // 3. Effet spotlight discret sur les cartes au survol
+  document.querySelectorAll(".pro-card").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    });
+  });
+
+  // 4. Sélecteur de palette avec sauvegarde locale
   const root = document.documentElement;
   const themeBtns = document.querySelectorAll("[data-theme-btn]");
-  let savedTheme = "nuit";
-  try {
-    const stored = localStorage.getItem("portfolio-theme");
-    if (["nuit", "creme", "foret"].includes(stored)) savedTheme = stored;
-  } catch { /* Stockage indisponible. */ }
+  const savedTheme = localStorage.getItem("portfolio-theme") || "nuit";
 
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
-    try { localStorage.setItem("portfolio-theme", theme); } catch { /* Stockage indisponible. */ }
+    localStorage.setItem("portfolio-theme", theme);
     themeBtns.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.themeBtn === theme);
-      btn.setAttribute("aria-pressed", String(btn.dataset.themeBtn === theme));
     });
   }
 
@@ -28,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
   });
 
-  // 3. Menu mobile
+  // 5. Menu mobile
   const menuToggle = document.getElementById("menuToggle");
   const mobileMenu = document.getElementById("mobileMenu");
   if (menuToggle && mobileMenu) {
@@ -46,27 +65,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (menuToggle && mobileMenu) {
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !mobileMenu.hidden) {
-        mobileMenu.hidden = true;
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.focus();
-      }
-    });
-  }
-
-  // 4. Filtrage des projets
+  // 6. Filtrage des projets
   const filterBtns = document.querySelectorAll("[data-filter]");
   const projectCards = document.querySelectorAll(".project-card");
 
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const filter = btn.dataset.filter;
-      filterBtns.forEach((b) => {
-        b.classList.toggle("active", b === btn);
-        b.setAttribute("aria-pressed", String(b === btn));
-      });
+      filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
       projectCards.forEach((card) => {
         const match = filter === "all" || card.dataset.category === filter;
         card.classList.toggle("is-hidden", !match);
@@ -74,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 5. Copier au clic (e-mail)
+  // 7. Copie de l'e-mail au clic
   const toast = document.getElementById("toast");
   let toastTimer;
 
@@ -85,7 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast.hidden = true;
-    }, 2600);
+    }, 2400);
   }
 
   document.querySelectorAll("[data-copy]").forEach((el) => {
@@ -100,29 +106,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 6. Rejouer l'animation du bloc de code
-  const replayBtn = document.getElementById("replayCode");
-  const codeWindow = document.getElementById("codeWindow");
-  if (replayBtn && codeWindow) {
-    replayBtn.addEventListener("click", () => {
-      const lines = codeWindow.querySelectorAll(".type");
-      lines.forEach((line) => {
-        line.style.animation = "none";
-        void line.offsetWidth; // Force reflow
-        line.style.animation = "";
-      });
-    });
-  }
-
-  // 7. Formulaire de contact
+  // 8. Formulaire de contact
   const contactForm = document.getElementById("contactForm");
   const formFeedback = document.getElementById("formFeedback");
   if (contactForm && formFeedback) {
     contactForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const name = contactForm.elements.namedItem("name").value.trim();
-      const email = contactForm.elements.namedItem("email").value.trim();
-      const message = contactForm.elements.namedItem("message").value.trim();
+      const name = contactForm.name.value.trim();
+      const email = contactForm.email.value.trim();
+      const message = contactForm.message.value.trim();
 
       if (!name || !email || !message) {
         formFeedback.textContent = "Merci de remplir tous les champs.";
@@ -134,19 +126,12 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const recipient = contactForm.dataset.recipient.trim();
-      if (!recipient) {
-        formFeedback.textContent = "L’adresse de contact doit encore être configurée.";
-        return;
-      }
-      const subject = encodeURIComponent("Message de " + name);
-      const body = encodeURIComponent(message + "\n\n" + name + " — " + email);
-      window.location.href = "mailto:" + recipient + "?subject=" + subject + "&body=" + body;
-      formFeedback.textContent = "Votre logiciel de messagerie va s’ouvrir.";
+      formFeedback.textContent = "Message prêt ! (Connectez Formspree ou votre service e-mail pour l'envoi réel.)";
+      contactForm.reset();
     });
   }
 
-  // 8. Apparition au défilement (Scroll Reveal)
+  // 9. Apparition fluide au défilement
   const reveals = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
@@ -158,14 +143,14 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.01, rootMargin: "0px 0px -20px 0px" }
     );
     reveals.forEach((el) => observer.observe(el));
   } else {
     reveals.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // 9. Lien actif dans la barre de navigation
+  // 10. Lien actif dans la barre de navigation
   const sections = document.querySelectorAll("section[id], footer[id]");
   const navLinks = document.querySelectorAll(".nav-link");
   if ("IntersectionObserver" in window && sections.length) {
