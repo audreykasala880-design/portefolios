@@ -880,15 +880,15 @@ button {
 
 .project-actions {
   display: flex;
-  gap: 16px;
-  padding-top: 12px;
+  padding-top: 14px;
+  margin-top: auto;
   border-top: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 600;
 }
 
-.project-actions a:hover {
-  color: var(--a);
+.project-demo-btn {
+  width: 100%;
+  padding: 14px 20px;
+  font-size: 15px;
 }
 
 /* ==========================================================================
